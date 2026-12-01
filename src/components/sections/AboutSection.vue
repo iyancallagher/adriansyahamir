@@ -1,295 +1,172 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 
 const props = defineProps({
   about: { type: Object, default: null }
 })
 
-// Interaktivitas: Expand/Collapse biografi jika teks panjang agar tetap proporsional di layar
-const isExpanded = ref(false)
+// Ringkas biografi panjang
 const BIO_LIMIT = 450
-
-const isLongBio = computed(() => {
-  return (props.about?.biography?.length || 0) > BIO_LIMIT
-})
-
+const isExpanded = ref(false)
+const isLongBio = computed(() => (props.about?.biography?.length || 0) > BIO_LIMIT)
 const displayedBio = computed(() => {
   const text = props.about?.biography || ''
   if (!isLongBio.value || isExpanded.value) return text
   return text.slice(0, BIO_LIMIT).trimEnd() + '...'
 })
 
-// Estimasi waktu baca otomatis
-const readingMinutes = computed(() => {
-  const words = (props.about?.biography || '').trim().split(/\s+/).filter(Boolean).length
-  return Math.max(1, Math.ceil(words / 200))
-})
-
-// Interaktivitas: Modal Pratinjau CV PDF
-const showCvModal = ref(false)
-
-// Interaktivitas: Salin lokasi dengan feedback instan
-const copiedLocation = ref(false)
+// Salin lokasi
+const copied = ref(false)
 const copyLocation = async () => {
-  if (!props.about?.location) return
   try {
     await navigator.clipboard.writeText(props.about.location)
-    copiedLocation.value = true
-    setTimeout(() => {
-      copiedLocation.value = false
-    }, 2000)
+    copied.value = true
+    setTimeout(() => (copied.value = false), 2000)
   } catch {
-    // Abaikan jika browser membatasi clipboard
+    // Abaikan jika clipboard dibatasi browser
   }
 }
 
-// Interaktivitas: Efek tilt halus pada kartu foto
-const photoTilt = ref({ x: 0, y: 0 })
-const handlePhotoMove = (e) => {
-  const rect = e.currentTarget.getBoundingClientRect()
-  const x = (e.clientX - rect.left) / rect.width - 0.5
-  const y = (e.clientY - rect.top) / rect.height - 0.5
-  photoTilt.value = { x: y * -8, y: x * 8 }
+// Atribut "download" diabaikan untuk file beda domain,
+// jadi untuk Supabase Storage dipakai parameter ?download
+const downloadUrl = computed(() => {
+  const url = props.about?.cv_url
+  if (!url || !url.includes('/storage/v1/object/')) return url
+  return url + (url.includes('?') ? '&' : '?') + 'download='
+})
+
+// Modal CV, bisa ditutup dengan Escape
+const showCvModal = ref(false)
+const onKeydown = (e) => {
+  if (e.key === 'Escape') showCvModal.value = false
 }
-const resetPhotoTilt = () => {
-  photoTilt.value = { x: 0, y: 0 }
-}
+watch(showCvModal, (open) => {
+  if (open) window.addEventListener('keydown', onKeydown)
+  else window.removeEventListener('keydown', onKeydown)
+})
+onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
   <section
     v-if="about"
     id="about"
-    class="relative isolate overflow-hidden bg-slate-950 text-white py-14 sm:py-20 border-b border-slate-800/80"
+    class="font-body border-t border-[#33262A] bg-[#120C0C] py-14 text-[#EDE3DC] sm:py-20"
   >
-    <!-- Ambient Glow Halus -->
-    <div
-      aria-hidden="true"
-      class="pointer-events-none absolute top-1/3 -left-24 -z-10 h-72 w-72 rounded-full bg-sky-500/10 blur-3xl"
-    ></div>
-    <div
-      aria-hidden="true"
-      class="pointer-events-none bottom-10 right-0 -z-10 absolute h-72 w-72 rounded-full bg-indigo-500/10 blur-3xl"
-    ></div>
-
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <!-- Header Section -->
-      <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
-        <div>
-          <span class="inline-block font-mono text-xs uppercase tracking-widest text-sky-400 mb-1.5">
-            // 01. Tentang Saya
-          </span>
-          <h2 class="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
-            {{ about.title || 'Biografi' }}
-          </h2>
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="border border-[#33262A]">
+        <!-- Baris judul -->
+        <div class="flex items-center justify-between gap-4 border-b border-[#33262A] px-5 py-4 text-xs uppercase tracking-[0.2em]">
+          <span>Tentang Saya <span aria-hidden="true" class="text-[#D2B29B]">✦</span></span>
+          <span class="text-[#EDE3DC]/50">01</span>
         </div>
 
-        <!-- Badge Estimasi Baca -->
-        <div
-          v-if="about.biography"
-          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs font-mono text-slate-400"
-        >
-          <span class="h-1.5 w-1.5 rounded-full bg-sky-400"></span>
-          <span>{{ readingMinutes }} mnt baca</span>
-        </div>
-      </div>
-
-      <!-- Bento Grid Layout -->
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-        
-        <!-- Kolom Foto Profil Interaktif -->
-        <div v-if="about.photo_url" class="md:col-span-5 lg:col-span-4 flex">
+        <div class="grid grid-cols-1 md:grid-cols-12">
+          <!-- Foto -->
           <div
-            class="group relative w-full rounded-2xl bg-slate-900/80 border border-slate-800 p-3 shadow-2xl transition-transform duration-200 ease-out flex flex-col justify-between"
-            :style="{
-              transform: `perspective(900px) rotateX(${photoTilt.x}deg) rotateY(${photoTilt.y}deg)`
-            }"
-            @mousemove="handlePhotoMove"
-            @mouseleave="resetPhotoTilt"
+            v-if="about.photo_url"
+            class="border-b border-[#33262A] p-5 md:col-span-5 md:border-b-0 md:border-r"
           >
-            <!-- Frame Foto -->
-            <div class="relative overflow-hidden rounded-xl aspect-square bg-slate-950 border border-slate-800/80">
-              <img
-                :src="about.photo_url"
-                :alt="about.title || 'Foto profil'"
-                loading="lazy"
-                class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent"></div>
-
-              <!-- Corner Frame Accents -->
-              <span class="absolute top-2.5 left-2.5 h-3 w-3 border-t-2 border-l-2 border-sky-400/80 rounded-tl"></span>
-              <span class="absolute top-2.5 right-2.5 h-3 w-3 border-t-2 border-r-2 border-sky-400/80 rounded-tr"></span>
-              <span class="absolute bottom-2.5 left-2.5 h-3 w-3 border-b-2 border-l-2 border-sky-400/80 rounded-bl"></span>
-              <span class="absolute bottom-2.5 right-2.5 h-3 w-3 border-b-2 border-r-2 border-sky-400/80 rounded-br"></span>
-            </div>
-
-            <!-- Bar Info Bawah Foto -->
-            <div class="pt-3 px-1 flex items-center justify-between text-xs font-mono text-slate-400">
-              <span class="inline-flex items-center gap-1.5 text-emerald-400">
-                <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
-                Verified Profile
-              </span>
-              <span>ID // 01</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Kolom Konten Biografi & Aksi -->
-        <div
-          :class="about.photo_url ? 'md:col-span-7 lg:col-span-8' : 'md:col-span-12'"
-          class="flex flex-col justify-between gap-5"
-        >
-          <!-- Strip Kartu Meta Interaktif -->
-          <div v-if="about.location" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <!-- Kartu Lokasi (Klik untuk Salin) -->
-            <button
-              type="button"
-              title="Klik untuk menyalin lokasi"
-              class="group flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-900/75 border border-slate-800 hover:border-sky-500/50 hover:bg-slate-900 transition-all text-left"
-              @click="copyLocation"
-            >
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="p-2 rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20 shrink-0">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
-                </div>
-                <div class="min-w-0">
-                  <p class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Domisili</p>
-                  <p class="text-sm font-medium text-slate-100 truncate">{{ about.location }}</p>
-                </div>
-              </div>
-
-              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 group-hover:text-sky-400 shrink-0">
-                {{ copiedLocation ? 'Tersalin!' : 'Salin' }}
-              </span>
-            </button>
-
-            <!-- Kartu Fokus / Status -->
-            <div class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-900/75 border border-slate-800">
-              <div class="p-2 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-                </svg>
-              </div>
-              <div class="min-w-0">
-                <p class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Fokus Utama</p>
-                <p class="text-sm font-medium text-slate-100 truncate">Pengembangan Sistem &amp; Solusi Digital</p>
-              </div>
-            </div>
+            <img
+              :src="about.photo_url"
+              :alt="about.title || 'Foto profil'"
+              loading="lazy"
+              class="aspect-[4/5] h-full w-full object-cover grayscale transition duration-500 hover:grayscale-0"
+            />
           </div>
 
-          <!-- Kartu Teks Biografi -->
-          <div
-            v-if="about.biography"
-            class="flex-1 rounded-2xl bg-slate-900/65 border border-slate-800 p-5 sm:p-6 flex flex-col justify-between space-y-4"
-          >
-            <p class="text-sm sm:text-base text-slate-300 leading-relaxed whitespace-pre-line">
-              {{ displayedBio }}
-            </p>
+          <!-- Konten -->
+          <div :class="about.photo_url ? 'md:col-span-7' : 'md:col-span-12'" class="flex flex-col">
+            <div class="flex-1 space-y-5 p-6 sm:p-8">
+              <h2 class="font-display text-5xl font-medium uppercase leading-none text-[#D2B29B] sm:text-7xl">
+                {{ about.title || 'Biografi' }}
+              </h2>
 
-            <div v-if="isLongBio">
+              <p v-if="about.biography" class="whitespace-pre-line text-sm leading-relaxed text-[#EDE3DC]/75 sm:text-base">
+                {{ displayedBio }}
+              </p>
+
               <button
+                v-if="isLongBio"
                 type="button"
-                class="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-sky-400 hover:text-sky-300 transition-colors"
+                :aria-expanded="isExpanded"
+                class="text-xs uppercase tracking-wider text-[#D2B29B] underline underline-offset-4"
                 @click="isExpanded = !isExpanded"
               >
-                <span>{{ isExpanded ? 'Tampilkan Lebih Ringkas' : 'Baca Selengkapnya' }}</span>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  :class="['h-3.5 w-3.5 transition-transform duration-200', isExpanded ? 'rotate-180' : '']"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
+                {{ isExpanded ? 'Tampilkan ringkas' : 'Baca selengkapnya' }}
               </button>
             </div>
-          </div>
 
-          <!-- Bar Tombol Aksi -->
-          <div class="flex flex-wrap items-center gap-3 pt-1">
-            <a
-              v-if="about.cv_url"
-              :href="about.cv_url"
-              target="_blank"
-              rel="noopener noreferrer"
-              download
-              class="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-slate-950 text-sm font-semibold shadow-lg shadow-sky-500/10 hover:bg-sky-50 transition-all duration-200 hover:-translate-y-0.5"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform duration-200 group-hover:translate-y-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              <span>Unduh CV</span>
-            </a>
+            <!-- Info -->
+            <div class="grid grid-cols-1 gap-px border-t border-[#33262A] bg-[#33262A] sm:grid-cols-2">
+              <button
+                v-if="about.location"
+                type="button"
+                class="bg-[#120C0C] px-6 py-4 text-left transition-colors hover:bg-[#2A0D11]"
+                @click="copyLocation"
+              >
+                <span class="block text-[11px] uppercase tracking-[0.2em] text-[#EDE3DC]/50">
+                  Domisili · {{ copied ? 'Tersalin!' : 'Salin' }}
+                </span>
+                <span class="mt-1 block text-sm">{{ about.location }}</span>
+              </button>
+              <div :class="{ 'sm:col-span-2': !about.location }" class="bg-[#120C0C] px-6 py-4">
+                <span class="block text-[11px] uppercase tracking-[0.2em] text-[#EDE3DC]/50">Fokus Utama</span>
+                <span class="mt-1 block text-sm">Pengembangan Web &amp; Sistem</span>
+              </div>
+            </div>
 
-            <button
-              v-if="about.cv_url"
-              type="button"
-              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 text-slate-200 border border-slate-700/80 text-sm font-medium hover:bg-slate-800 hover:border-slate-600 hover:text-white transition-all duration-200"
-              @click="showCvModal = true"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-              </svg>
-              <span>Pratinjau CV</span>
-            </button>
-
-            <a
-              href="#projects"
-              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-sky-400 transition-colors"
-            >
-              <span>Lihat Karya</span>
-              <span>&rarr;</span>
-            </a>
+            <!-- Aksi -->
+            <div class="flex flex-wrap items-center gap-3 border-t border-[#33262A] px-6 py-5">
+              <template v-if="about.cv_url">
+                <a
+                  :href="downloadUrl"
+                  download
+                  class="rounded-full bg-[#D2B29B] px-5 py-2.5 text-xs font-medium uppercase tracking-wider text-[#120C0C] transition hover:bg-[#EDE3DC]"
+                >
+                  Unduh CV ✦
+                </a>
+                <button
+                  type="button"
+                  class="rounded-full border border-[#D2B29B]/60 px-5 py-2.5 text-xs uppercase tracking-wider transition hover:bg-[#D2B29B]/10"
+                  @click="showCvModal = true"
+                >
+                  Pratinjau CV
+                </button>
+              </template>
+              <a href="#projects" class="ml-auto text-xs uppercase tracking-wider text-[#EDE3DC]/70 hover:text-[#D2B29B]">
+                Lihat Karya →
+              </a>
+            </div>
           </div>
         </div>
-
       </div>
     </div>
 
-    <!-- Modal Pratinjau CV PDF -->
+    <!-- Modal CV -->
     <div
       v-if="showCvModal && about.cv_url"
       role="dialog"
       aria-modal="true"
       aria-label="Pratinjau CV"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
       @click.self="showCvModal = false"
     >
-      <div class="w-full max-w-4xl h-[85vh] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
-          <span class="text-sm font-semibold text-white">Pratinjau Curriculum Vitae</span>
-          <div class="flex items-center gap-2">
-            <a
-              :href="about.cv_url"
-              target="_blank"
-              rel="noopener noreferrer"
-              download
-              class="px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 text-xs font-semibold hover:bg-sky-400 transition-colors"
-            >
-              Unduh PDF
-            </a>
-            <button
-              type="button"
-              class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs hover:bg-slate-700 hover:text-white"
-              @click="showCvModal = false"
-            >
-              Tutup
-            </button>
+      <div class="flex h-[85vh] w-full max-w-4xl flex-col border border-[#33262A] bg-[#120C0C]">
+        <div class="flex items-center justify-between gap-3 border-b border-[#33262A] px-4 py-3">
+          <span class="text-xs uppercase tracking-[0.2em]">Curriculum Vitae</span>
+          <div class="flex gap-2">
+            <a :href="downloadUrl" download class="rounded-full bg-[#D2B29B] px-4 py-1.5 text-xs text-[#120C0C]">Unduh PDF</a>
+            <button type="button" class="rounded-full border border-[#D2B29B]/60 px-4 py-1.5 text-xs" @click="showCvModal = false">Tutup</button>
           </div>
         </div>
-        <iframe
-          :src="about.cv_url"
-          title="Curriculum Vitae"
-          class="w-full flex-1 bg-white"
-        ></iframe>
+        <iframe :src="about.cv_url" title="Curriculum Vitae" class="w-full flex-1 bg-white"></iframe>
       </div>
     </div>
   </section>
 </template>
+
+<style scoped>
+.font-display { font-family: 'Imbue', serif; }
+.font-body { font-family: 'Inter', sans-serif; }
+</style>

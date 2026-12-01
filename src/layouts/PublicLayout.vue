@@ -5,18 +5,19 @@ import MusicPlayer from '@/components/ui/MusicPlayer.vue'
 const mobileMenuOpen = ref(false)
 const activeSection = ref('hero')
 const scrollProgress = ref(0)
-const isScrolled = ref(false)
 
 const navLinks = [
-  { id: 'hero', num: '00', label: 'Beranda', href: '#hero' },
-  { id: 'about', num: '01', label: 'Biografi', href: '#about' },
-  { id: 'educations', num: '02', label: 'Pendidikan', href: '#educations' },
-  { id: 'work', num: '03', label: 'Pengalaman', href: '#work' },
-  { id: 'certifications', num: '04', label: 'Sertifikasi', href: '#certifications' },
-  { id: 'skills', num: '05', label: 'Keahlian', href: '#skills' },
-  { id: 'projects', num: '06', label: 'Portofolio', href: '#projects' },
-  { id: 'contact', num: '07', label: 'Kontak', href: '#contact' }
+  { id: 'hero', num: '00', label: 'Beranda' },
+  { id: 'about', num: '01', label: 'Biografi' },
+  { id: 'educations', num: '02', label: 'Pendidikan' },
+  { id: 'work', num: '03', label: 'Pengalaman' },
+  { id: 'certifications', num: '04', label: 'Sertifikasi' },
+  { id: 'skills', num: '05', label: 'Keahlian' },
+  { id: 'projects', num: '06', label: 'Portofolio' },
+  { id: 'contact', num: '07', label: 'Kontak' }
 ]
+
+const footerLinks = navLinks.filter((l) => ['about', 'work', 'projects', 'contact'].includes(l.id))
 
 const closeMenu = () => {
   mobileMenuOpen.value = false
@@ -24,38 +25,27 @@ const closeMenu = () => {
 
 const handleScroll = () => {
   const scrollY = window.scrollY
-  isScrolled.value = scrollY > 16
+  const maxScroll = document.documentElement.scrollHeight - window.innerHeight
+  scrollProgress.value = maxScroll > 0 ? Math.min(100, Math.max(0, (scrollY / maxScroll) * 100)) : 0
 
-  // Hitung persentase progres baca halaman
-  const docHeight = document.documentElement.scrollHeight - window.innerHeight
-  scrollProgress.value = docHeight > 0
-    ? Math.min(100, Math.max(0, (scrollY / docHeight) * 100))
-    : 0
-
-  // Jika sudah di paling bawah halaman, aktifkan section Kontak
-  if (window.innerHeight + scrollY >= document.documentElement.scrollHeight - 24) {
+  // Di paling bawah halaman, aktifkan Kontak
+  if (maxScroll > 0 && scrollY >= maxScroll - 24) {
     activeSection.value = 'contact'
     return
   }
 
-  // Deteksi section aktif berdasarkan posisi viewport (offset 140px dari atas)
-  const triggerPoint = 140
+  // Section aktif: yang terakhir melewati batas 140px dari atas
   for (let i = navLinks.length - 1; i >= 0; i--) {
     const el = document.getElementById(navLinks[i].id)
-    if (el) {
-      const rect = el.getBoundingClientRect()
-      if (rect.top <= triggerPoint) {
-        activeSection.value = navLinks[i].id
-        break
-      }
+    if (el && el.getBoundingClientRect().top <= 140) {
+      activeSection.value = navLinks[i].id
+      break
     }
   }
 }
 
 const handleKeydown = (e) => {
-  if (e.key === 'Escape' && mobileMenuOpen.value) {
-    closeMenu()
-  }
+  if (e.key === 'Escape') closeMenu()
 }
 
 onMounted(() => {
@@ -71,193 +61,94 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-sky-500/30 selection:text-sky-200">
-    <!-- Sticky Dark Navbar (Tinggi tetap h-16 / 4rem agar presisi dengan Hero 100svh) -->
-    <header
-      :class="[
-        'sticky top-0 z-40 transition-all duration-300 border-b',
-        isScrolled
-          ? 'bg-slate-950/85 backdrop-blur-md border-slate-800/90 shadow-lg shadow-slate-950/60'
-          : 'bg-slate-950/95 backdrop-blur-sm border-slate-800/60'
-      ]"
-    >
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <!-- Brand Logo -->
-        <a
-          href="#hero"
-          class="group inline-flex items-center gap-2.5 shrink-0"
-          @click="closeMenu"
-        >
-          <span class="h-8 w-8 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-400 flex items-center justify-center font-mono text-xs font-bold group-hover:bg-sky-500/20 group-hover:border-sky-400/50 transition-all">
-            &lt;/&gt;
-          </span>
-          <span class="font-bold text-base sm:text-lg tracking-tight text-white group-hover:text-sky-300 transition-colors">
-            Portofolio
-          </span>
-          <span class="relative flex h-2 w-2 ml-0.5" title="Online">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-          </span>
+  <div class="font-body flex min-h-screen flex-col bg-[#120C0C] text-[#EDE3DC] selection:bg-[#D2B29B] selection:text-[#120C0C]">
+    <!-- Navbar, tinggi tetap 4rem agar pas dengan hero -->
+    <header class="sticky top-0 z-40 border-b border-[#33262A] bg-[#120C0C]/95 backdrop-blur">
+      <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <a href="#hero" class="font-display shrink-0 text-2xl font-semibold uppercase text-[#D2B29B]" @click="closeMenu">
+          Portofolio <span aria-hidden="true">✦</span>
         </a>
 
-        <!-- Desktop Nav (lg ke atas agar 8 item muat lega tanpa terpotong) -->
-        <nav aria-label="Navigasi Utama" class="hidden lg:flex items-center gap-1">
+        <!-- Navigasi desktop -->
+        <nav aria-label="Navigasi utama" class="hidden items-center lg:flex">
           <a
             v-for="item in navLinks"
-            :key="item.href"
-            :href="item.href"
-            :aria-current="activeSection === item.id ? 'page' : undefined"
-            :class="[
-              'relative px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-200 flex items-center gap-1.5 border',
-              activeSection === item.id
-                ? 'bg-slate-900 text-sky-400 border-slate-800 shadow-xs'
-                : 'text-slate-400 border-transparent hover:text-white hover:bg-slate-900/60'
-            ]"
+            :key="item.id"
+            :href="`#${item.id}`"
+            :aria-current="activeSection === item.id ? 'location' : undefined"
+            :class="activeSection === item.id ? 'border-[#D2B29B] text-[#D2B29B]' : 'border-transparent text-[#EDE3DC]/65 hover:text-[#EDE3DC]'"
+            class="border-b px-2 py-1.5 text-[11px] uppercase tracking-wide transition-colors"
           >
-            <span
-              v-if="activeSection === item.id"
-              class="h-1.5 w-1.5 rounded-full bg-sky-400"
-            ></span>
-            <span>{{ item.label }}</span>
+            {{ item.label }}
           </a>
         </nav>
 
-        <!-- Quick Action Button (Desktop) -->
-        <div class="hidden lg:flex items-center shrink-0">
-          <a
-            href="#contact"
-            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sky-500/10 border border-sky-500/30 text-xs font-semibold text-sky-300 hover:bg-sky-500/20 hover:border-sky-400/50 hover:text-white transition-all"
-          >
-            <span>Kolaborasi</span>
-            <span>&rarr;</span>
-          </a>
-        </div>
+        <a
+          href="#contact"
+          class="hidden shrink-0 rounded-full border border-[#D2B29B]/60 px-4 py-2 text-[11px] uppercase tracking-wider transition-colors hover:bg-[#D2B29B] hover:text-[#120C0C] xl:inline-block"
+        >
+          Kolaborasi ✦
+        </a>
 
-        <!-- Mobile & Tablet Menu Button -->
         <button
           type="button"
-          class="lg:hidden inline-flex items-center justify-center p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 transition-colors"
           :aria-expanded="mobileMenuOpen"
-          aria-label="Buka menu navigasi"
+          :aria-label="mobileMenuOpen ? 'Tutup menu' : 'Buka menu'"
+          class="rounded-full border border-[#D2B29B]/60 px-4 py-2 text-[11px] uppercase tracking-wider lg:hidden"
           @click="mobileMenuOpen = !mobileMenuOpen"
         >
-          <svg
-            v-if="!mobileMenuOpen"
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-5 w-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-          <svg
-            v-else
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-5 w-5 text-sky-400"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
+          {{ mobileMenuOpen ? 'Tutup' : 'Menu' }}
         </button>
       </div>
 
-      <!-- Indikator Progres Scroll di Tepi Bawah Navbar -->
-      <div
-        aria-hidden="true"
-        class="absolute bottom-0 left-0 h-[2px] bg-gradient-to-r from-sky-400 via-cyan-400 to-indigo-400 transition-[width] duration-150 ease-out"
-        :style="{ width: `${scrollProgress}%` }"
-      ></div>
+      <!-- Progres scroll -->
+      <div aria-hidden="true" class="absolute bottom-0 left-0 h-px bg-[#B4535F]" :style="{ width: `${scrollProgress}%` }"></div>
 
-      <!-- Mobile & Tablet Nav Drawer -->
-      <Transition
-        enter-active-class="transition duration-200 ease-out"
-        enter-from-class="opacity-0 -translate-y-2"
-        enter-to-class="opacity-100 translate-y-0"
-        leave-active-class="transition duration-150 ease-in"
-        leave-from-class="opacity-100 translate-y-0"
-        leave-to-class="opacity-0 -translate-y-2"
+      <!-- Menu mobile -->
+      <nav
+        v-if="mobileMenuOpen"
+        aria-label="Navigasi mobile"
+        class="absolute inset-x-0 top-full max-h-[calc(100svh-4rem)] overflow-y-auto border-y border-[#33262A] bg-[#120C0C] lg:hidden"
       >
-        <nav
-          v-if="mobileMenuOpen"
-          aria-label="Navigasi Mobile"
-          class="lg:hidden border-t border-slate-800 bg-slate-950/95 backdrop-blur-xl px-4 py-4 shadow-2xl"
+        <a
+          v-for="item in navLinks"
+          :key="item.id"
+          :href="`#${item.id}`"
+          :class="activeSection === item.id ? 'bg-[#4A141B]' : 'hover:bg-[#2A0D11]'"
+          class="flex items-center gap-4 border-b border-[#33262A] px-5 py-3"
+          @click="closeMenu"
         >
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-            <a
-              v-for="item in navLinks"
-              :key="item.href"
-              :href="item.href"
-              :class="[
-                'flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium border transition-colors',
-                activeSection === item.id
-                  ? 'bg-slate-900 border-sky-500/40 text-sky-300'
-                  : 'bg-slate-900/40 border-slate-800/80 text-slate-300 hover:bg-slate-900 hover:text-white'
-              ]"
-              @click="closeMenu"
-            >
-              <div class="flex items-center gap-2.5">
-                <span class="font-mono text-[11px] text-slate-500">{{ item.num }}</span>
-                <span>{{ item.label }}</span>
-              </div>
-              <span
-                v-if="activeSection === item.id"
-                class="h-1.5 w-1.5 rounded-full bg-sky-400"
-              ></span>
-            </a>
-          </div>
-        </nav>
-      </Transition>
+          <span class="font-display w-8 text-2xl text-[#D2B29B]">{{ item.num }}</span>
+          <span class="text-xs uppercase tracking-[0.2em]">{{ item.label }}</span>
+        </a>
+      </nav>
     </header>
 
-    <!-- Backdrop saat Menu Mobile Terbuka -->
-    <div
-      v-if="mobileMenuOpen"
-      aria-hidden="true"
-      class="fixed inset-0 z-30 bg-slate-950/60 backdrop-blur-xs lg:hidden"
-      @click="closeMenu"
-    ></div>
+    <!-- Latar gelap saat menu terbuka -->
+    <div v-if="mobileMenuOpen" aria-hidden="true" class="fixed inset-0 z-30 bg-black/60 lg:hidden" @click="closeMenu"></div>
 
-    <!-- Main Content -->
     <main class="flex-1">
       <RouterView />
     </main>
 
-    <!-- Dark Footer -->
-    <footer class="border-t border-slate-800/80 bg-slate-950 text-slate-400">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div class="flex items-center gap-2.5 text-xs sm:text-sm">
-          <span class="font-mono text-sky-400">&lt;/&gt;</span>
-          <span>&copy; {{ new Date().getFullYear() }} Portofolio &amp; Biografi.</span>
-        </div>
-
-        <!-- Pintasan Navigasi & Tombol Kembali ke Atas -->
-        <div class="flex flex-wrap items-center justify-center gap-4 text-xs">
-          <a href="#about" class="hover:text-white transition-colors">Biografi</a>
-          <a href="#work" class="hover:text-white transition-colors">Pengalaman</a>
-          <a href="#projects" class="hover:text-white transition-colors">Portofolio</a>
-          <a href="#contact" class="hover:text-white transition-colors">Kontak</a>
-
-          <a
-            href="#hero"
-            aria-label="Kembali ke atas"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:border-sky-500/50 hover:text-sky-300 transition-colors"
-          >
-            <span>Ke Atas</span>
-            <span>&uarr;</span>
+    <!-- Footer; padding bawah agar tidak tertutup pemutar musik -->
+    <footer class="border-t border-[#33262A] pb-24">
+      <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 pt-8 text-xs uppercase tracking-wider sm:flex-row sm:px-6">
+        <span class="text-[#EDE3DC]/55">&copy; {{ new Date().getFullYear() }} Portofolio &amp; Biografi</span>
+        <div class="flex flex-wrap items-center justify-center gap-5">
+          <a v-for="item in footerLinks" :key="item.id" :href="`#${item.id}`" class="hover:text-[#D2B29B]">
+            {{ item.label }}
           </a>
+          <a href="#hero" class="text-[#D2B29B]">Ke atas ↑</a>
         </div>
       </div>
     </footer>
-    <!-- Floating Music Player -->
-    <MusicPlayer
-      src="/audio/bgm2.mp3"
-      title="Astaga Bercanda"
-      artist="Maman Fvndy"
-    />
+
+    <MusicPlayer src="/audio/bgm2.mp3" title="Astaga Bercanda" artist="Maman Fvndy" />
   </div>
 </template>
+
+<style scoped>
+.font-display { font-family: 'Imbue', serif; }
+.font-body { font-family: 'Inter', sans-serif; }
+</style>

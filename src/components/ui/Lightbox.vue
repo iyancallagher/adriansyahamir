@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, onUnmounted } from 'vue'
 
-defineProps({
+const props = defineProps({
   open: { type: Boolean, default: false },
   imageUrl: { type: String, default: '' },
   caption: { type: String, default: '' }
@@ -10,7 +10,7 @@ defineProps({
 const emit = defineEmits(['close'])
 
 const handleKeydown = (e) => {
-  if (e.key === 'Escape') emit('close')
+  if (e.key === 'Escape' && props.open) emit('close')
 }
 
 onMounted(() => window.addEventListener('keydown', handleKeydown))
@@ -23,29 +23,38 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
       v-if="open && imageUrl"
       role="dialog"
       aria-modal="true"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      :aria-label="caption || 'Pratinjau gambar'"
+      class="font-body fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 text-[#EDE3DC]"
       @click.self="emit('close')"
     >
-      <div class="relative max-w-4xl w-full bg-slate-900 rounded-xl overflow-hidden shadow-2xl">
-        <button
-          type="button"
-          aria-label="Tutup tampilan gambar"
-          class="absolute top-3 right-3 z-10 rounded-full bg-black/60 text-white px-3 py-1.5 text-sm hover:bg-black"
-          @click="emit('close')"
-        >
-          Tutup &times;
-        </button>
+      <figure class="w-full max-w-4xl border border-[#33262A] bg-[#120C0C]">
+        <div class="flex items-center justify-between gap-3 border-b border-[#33262A] px-4 py-3">
+          <span class="text-xs uppercase tracking-[0.2em]">
+            Pratinjau <span aria-hidden="true" class="text-[#D2B29B]">✦</span>
+          </span>
+          <button
+            type="button"
+            class="rounded-full border border-[#D2B29B]/60 px-4 py-1.5 text-xs uppercase tracking-wider transition-colors hover:bg-[#D2B29B] hover:text-[#120C0C]"
+            @click="emit('close')"
+          >
+            Tutup &times;
+          </button>
+        </div>
 
         <img
           :src="imageUrl"
           :alt="caption || 'Pratinjau gambar'"
-          class="max-h-[80vh] w-full object-contain bg-black"
+          class="max-h-[70svh] w-full bg-black object-contain"
         />
 
-        <div v-if="caption" class="p-4 text-sm text-slate-200 border-t border-slate-800">
+        <figcaption v-if="caption" class="border-t border-[#33262A] px-4 py-3 text-sm text-[#EDE3DC]/75">
           {{ caption }}
-        </div>
-      </div>
+        </figcaption>
+      </figure>
     </div>
   </Teleport>
 </template>
+
+<style scoped>
+.font-body { font-family: 'Inter', sans-serif; }
+</style>
