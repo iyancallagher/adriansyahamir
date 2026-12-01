@@ -255,9 +255,9 @@ onUnmounted(() => {
     </footer>
     <!-- Floating Music Player -->
     <MusicPlayer
-      src="/audio/bgm.mp3"
-      title="Lagu Selepas Hujan"
-      artist="Dongker"
+      src="/audio/bgm2.mp3"
+      title="Astaga Bercanda"
+      artist="Maman Fvndy"
     />
   </div>
 </template>
