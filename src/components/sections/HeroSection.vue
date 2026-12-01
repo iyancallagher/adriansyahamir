@@ -26,13 +26,6 @@ const shortcuts = [
       aria-hidden="true"
       class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_70%_65%_at_50%_30%,#4A141B_0%,#2A0D11_45%,#120C0C_100%)]"
     ></div>
-
-    <!-- Label atas -->
-    <div class="mx-auto flex w-full max-w-6xl justify-between gap-4 px-4 pt-5 text-[10px] uppercase tracking-[0.2em] sm:px-6 sm:text-xs">
-      <span>{{ hero.name }}</span>
-      <span class="text-right">Web Developer</span>
-    </div>
-
     <!-- Panggung utama -->
     <div class="relative mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 sm:px-6">
       <h1 class="sr-only">Portofolio {{ hero.name }}</h1>
