@@ -144,7 +144,7 @@ onUnmounted(() => {
       </div>
     </footer>
 
-    <MusicPlayer src="/audio/bgm2.mp3" title="Astaga Bercanda" artist="Maman Fvndy" />
+    <MusicPlayer src="/audio/bgm3.mp3" title="Gemilang" artist="Perunggu" />
   </div>
 </template>
 

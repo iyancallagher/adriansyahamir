@@ -2,7 +2,7 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 
 const props = defineProps({
-  src: { type: String, default: '/audio/bgm2.mp3' },
+  src: { type: String, default: '/audio/bgm3.mp3' },
   title: { type: String, default: 'Portfolio Ambience' },
   artist: { type: String, default: 'Background Music' },
   initialVolume: { type: Number, default: 0.35 }
