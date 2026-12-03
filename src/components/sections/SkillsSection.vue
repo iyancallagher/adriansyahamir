@@ -42,7 +42,7 @@ const resetFilters = () => {
       <div class="border border-[#33262A]">
         <!-- Baris judul -->
         <div class="flex items-center justify-between gap-4 border-b border-[#33262A] px-5 py-4 text-xs uppercase tracking-[0.2em]">
-          <span>Tools yang Saya Gunakan <span aria-hidden="true" class="text-[#D2B29B]">✦</span></span>
+          <span>Soft skill dan hard skill <span aria-hidden="true" class="text-[#D2B29B]">✦</span></span>
           <span class="text-[#EDE3DC]/50">05</span>
         </div>
 
